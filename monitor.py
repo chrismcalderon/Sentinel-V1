@@ -1,6 +1,8 @@
 import psutil
 import time
 import datetime
+import csv
+import os
 while True:
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"Timestamp: {timestamp}")
@@ -22,4 +24,8 @@ while True:
         print("WARNING: High disk usage!")
     else:
         print("Disk usage status: Normal)")
+    with open("system_log.csv", "a") as file:
+        if os.path.getsize("system_log.csv") == 0:
+            file.write("Timestamp, CPU, RAM, Disk\n")
+        file.write(f"{timestamp}, {cpu}, {memory}, {disk}\n")
     time.sleep(4)
