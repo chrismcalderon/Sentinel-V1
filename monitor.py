@@ -13,23 +13,28 @@ def collect_metrics():
     disk = psutil.disk_usage("/").percent
     return cpu, memory, disk
 def check_thresholds(cpu, memory, disk):
+    warning = False
     if cpu >= CPU_THRESHOLD:
          print("WARNING: High CPU usage!")
+         warning = True
     else: 
         print("CPU status: Normal")
     if memory >= RAM_THRESHOLD:
         print("WARNING: High RAM usage!")
+        warning = True
     else:
         print("RAM status: Normal")
     if disk >= DISK_THRESHOLD:
          print("WARNING: High disk usage!")
+         warning = True
     else:
         print("Disk usage status: Normal)")
-def log_metrics(timestamp, cpu, memory, disk):
+    return warning
+def log_metrics(timestamp, cpu, memory, disk, status):
     with open("system_log.csv", "a") as file:
             if os.path.getsize("system_log.csv") == 0:
-                file.write("Timestamp, CPU, RAM, Disk\n")
-            file.write(f"{timestamp}, {cpu}, {memory}, {disk}\n")
+                file.write("Timestamp, CPU, RAM, Disk, Status\n")
+            file.write(f"{timestamp}, {cpu}, {memory}, {disk}, {status}\n")
 def main():
     print("SENTINEL | SYSTEM MONITOR")
     try:
@@ -41,8 +46,13 @@ def main():
             print(f"CPU Usage: {cpu}%")
             print(f"RAM Usage: {memory}%")
             print(f"Disk Usage: {disk}%")
-            check_thresholds(cpu, memory, disk)
-            log_metrics(timestamp, cpu, memory, disk)
+            has_warning = check_thresholds(cpu, memory, disk)
+            if has_warning:
+                status = "WARNING"
+            else:
+                status = "HEALTHY"
+            print(f"System Status: {status}")
+            log_metrics(timestamp, cpu, memory, disk, status)
             time.sleep(MONITOR_INTERVAL)
     except KeyboardInterrupt:
         print("Sentinel monitoring stopped.")
