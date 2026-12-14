@@ -1,0 +1,6 @@
+{
+    "monitor_interval": 4,
+    "cpu_threshold": 80,
+    "ram_threshold": 85,
+    "disk_threshold": 95
+}

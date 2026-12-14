@@ -3,28 +3,58 @@ import time
 import datetime
 import csv
 import os
-MONITOR_INTERVAL = 4
-CPU_THRESHOLD = 80
-RAM_THRESHOLD = 85
-DISK_THRESHOLD = 90
+import json
+def load_config():
+    try:
+        with open("config.json", "r") as file:
+            return json.load(file)
+    except FileNotFoundError:
+        print("Error: config.json was not found.")
+        raise SystemExit(1)
+    except json.JSONDecodeError:
+        print("Error: config.json contains invalid JSON.")
+        raise SystemExit(1)
+def validate_config(config):
+    required_keys = [
+        "monitor_interval",
+        "cpu_threshold",
+        "ram_threshold",
+        "disk_threshold"
+    ]
+    for key in required_keys:
+        if key not in config:
+            print(f"Error: Missing required configuration key:{key}p")
+            raise SystemExit(1)
+    if config["cpu_threshold"] < 0 or config["cpu_threshold"] > 100:
+        print("Error: Invalid CPU threshold. Value must be between 0 and 100.")
+        raise SystemExit(1)
+    if config["ram_threshold"] < 0 or config["ram_threshold"] > 100:
+        print("Error: Invalid RAM threshold. Value must be between 0 and 100.")
+        raise SystemExit(1)
+    if config["disk_threshold"] < 0 or config["disk_threshold"] > 100:
+        print("Error: Invalid DISK threshold. Value must be between 0 and 100.")
+        raise SystemExit(1)
+    if config["monitor_interval"] <= 0:
+        print("Error Invalid monitor_interval. Value must be above 0.")
+        raise SystemExit(1)
 def collect_metrics():
     cpu = psutil.cpu_percent(interval=1)
     memory = psutil.virtual_memory().percent
     disk = psutil.disk_usage("/").percent
     return cpu, memory, disk
-def check_thresholds(cpu, memory, disk):
+def check_thresholds(cpu, memory, disk, config):
     warning = False
-    if cpu >= CPU_THRESHOLD:
+    if cpu >= config["cpu_threshold"]:
          print("WARNING: High CPU usage!")
          warning = True
     else: 
         print("CPU status: Normal")
-    if memory >= RAM_THRESHOLD:
+    if memory >= config["ram_threshold"]:
         print("WARNING: High RAM usage!")
         warning = True
     else:
         print("RAM status: Normal")
-    if disk >= DISK_THRESHOLD:
+    if disk >= config["disk_threshold"]:
          print("WARNING: High disk usage!")
          warning = True
     else:
@@ -36,6 +66,8 @@ def log_metrics(timestamp, cpu, memory, disk, status):
                 file.write("Timestamp, CPU, RAM, Disk, Status\n")
             file.write(f"{timestamp}, {cpu}, {memory}, {disk}, {status}\n")
 def main():
+    config = load_config()
+    validate_config(config)
     print("SENTINEL | SYSTEM MONITOR")
     try:
         while True:
@@ -46,14 +78,14 @@ def main():
             print(f"CPU Usage: {cpu}%")
             print(f"RAM Usage: {memory}%")
             print(f"Disk Usage: {disk}%")
-            has_warning = check_thresholds(cpu, memory, disk)
+            has_warning = check_thresholds(cpu, memory, disk, config)
             if has_warning:
                 status = "WARNING"
             else:
                 status = "HEALTHY"
             print(f"System Status: {status}")
             log_metrics(timestamp, cpu, memory, disk, status)
-            time.sleep(MONITOR_INTERVAL)
+            time.sleep(config["monitor_interval"])
     except KeyboardInterrupt:
         print("Sentinel monitoring stopped.")
 if __name__ == "__main__":
