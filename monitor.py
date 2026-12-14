@@ -15,6 +15,9 @@ def load_config():
         print("Error: config.json contains invalid JSON.")
         raise SystemExit(1)
 def validate_config(config):
+    if not isinstance(config, dict):
+        print("Error: Configuration must be a dictionary.")
+        raise SystemExit(1)
     required_keys = [
         "monitor_interval",
         "cpu_threshold",
@@ -23,17 +26,20 @@ def validate_config(config):
     ]
     for key in required_keys:
         if key not in config:
-            print(f"Error: Missing required configuration key:{key}p")
+            print(f"Error: Missing required configuration key:{key}")
             raise SystemExit(1)
-    if config["cpu_threshold"] < 0 or config["cpu_threshold"] > 100:
-        print("Error: Invalid CPU threshold. Value must be between 0 and 100.")
-        raise SystemExit(1)
-    if config["ram_threshold"] < 0 or config["ram_threshold"] > 100:
-        print("Error: Invalid RAM threshold. Value must be between 0 and 100.")
-        raise SystemExit(1)
-    if config["disk_threshold"] < 0 or config["disk_threshold"] > 100:
-        print("Error: Invalid DISK threshold. Value must be between 0 and 100.")
-        raise SystemExit(1)
+        if isinstance(config[key], bool) or not isinstance(config[key], (int, float)):
+            print(f"Error: {key} must be a number.")
+            raise SystemExit(1)
+    threshold_keys = [
+        "cpu_threshold",
+        "ram_threshold",
+        "disk_threshold"
+    ]
+    for key in threshold_keys:
+        if not 0 <= config[key] <= 100:
+            print(f"Error: {key} must be within 0 and 100.")
+            raise SystemExit(1)
     if config["monitor_interval"] <= 0:
         print("Error Invalid monitor_interval. Value must be above 0.")
         raise SystemExit(1)
