@@ -67,10 +67,11 @@ def check_thresholds(cpu, memory, disk, config):
         print("Disk usage status: Normal)")
     return warning
 def log_metrics(timestamp, cpu, memory, disk, status):
-    with open("system_log.csv", "a") as file:
+    with open("system_log.csv", "a", newline="") as file:
+            writer = csv.writer(file)
             if os.path.getsize("system_log.csv") == 0:
-                file.write("Timestamp, CPU, RAM, Disk, Status\n")
-            file.write(f"{timestamp}, {cpu}, {memory}, {disk}, {status}\n")
+                writer.writerow(["Timestamp", "CPU", "RAM", "Disk", "Status"])
+            writer.writerow([timestamp, cpu, memory, disk, status])
 def main():
     config = load_config()
     validate_config(config)
