@@ -64,7 +64,7 @@ def check_thresholds(cpu, memory, disk, config):
          print("WARNING: High disk usage!")
          warning = True
     else:
-        print("Disk usage status: Normal)")
+        print("Disk usage status: Normal")
     return warning
 def log_metrics(timestamp, cpu, memory, disk, status):
     with open("system_log.csv", "a", newline="") as file:
