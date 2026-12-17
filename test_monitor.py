@@ -72,7 +72,29 @@ def test_invalid_config_structure():
         validate_config(config)
 
 
-def test_healthy_system():
+@pytest.mark.parametrize(
+    "cpu, ram, disk, expected",
+    [
+        (40, 50, 60, False),
+        (95, 50, 60, True),
+        (40, 95, 60, True),
+        (40, 50, 95, True),
+        (79, 50, 60, False),
+        (80, 50, 60, True),
+        (81, 50, 60, True),
+        (40, 79, 60, False),
+        (40, 80, 60, True),
+        (40, 81, 60, True),
+        (40, 50, 89, False),
+        (40, 50, 90, True),
+        (40, 50, 91, True),
+        (95, 95, 60, True),
+        (40, 95, 95, True),
+        (95, 95, 95, True),
+        (79, 79, 89, False),
+    ]
+)
+def test_thresholds(cpu, ram, disk, expected):
     config = {
         "monitor_interval": 5,
         "cpu_threshold": 80,
@@ -80,38 +102,5 @@ def test_healthy_system():
         "disk_threshold": 90
     }
 
-    result = check_thresholds(40, 50, 60, config)
-    assert result is False
-
-
-def test_high_cpu():
-    config = {
-        "monitor_interval": 5,
-        "cpu_threshold": 80,
-        "ram_threshold": 80,
-        "disk_threshold": 90
-    }
-    result = check_thresholds(95, 50, 60, config)
-    assert result is True
-
-
-def test_high_ram():
-    config = {
-        "monitor_interval": 5,
-        "cpu_threshold": 80,
-        "ram_threshold": 80,
-        "disk_threshold": 90
-    }
-    result = check_thresholds(40, 95, 60, config)
-    assert result is True
-
-
-def test_high_disk():
-    config = {
-        "monitor_interval": 5,
-        "cpu_threshold": 80,
-        "ram_threshold": 80,
-        "disk_threshold": 90
-    }
-    result = check_thresholds(40, 50, 95, config)
-    assert result is True
+    result = check_thresholds(cpu, ram, disk, config)
+    assert result is expected
