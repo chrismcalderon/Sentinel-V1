@@ -4,9 +4,13 @@ import datetime
 import csv
 import os
 import json
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = BASE_DIR / "config.json"
+LOG_PATH = BASE_DIR / "system_log.csv"
 def load_config():
     try:
-        with open("config.json", "r") as file:
+        with open(CONFIG_PATH, "r") as file:
             return json.load(file)
     except FileNotFoundError:
         print("Error: config.json was not found.")
@@ -67,9 +71,9 @@ def check_thresholds(cpu, memory, disk, config):
         print("Disk usage status: Normal")
     return warning
 def log_metrics(timestamp, cpu, memory, disk, status):
-    with open("system_log.csv", "a", newline="") as file:
+    with open(LOG_PATH, "a", newline="") as file:
             writer = csv.writer(file)
-            if os.path.getsize("system_log.csv") == 0:
+            if os.path.getsize(LOG_PATH) == 0:
                 writer.writerow(["Timestamp", "CPU", "RAM", "Disk", "Status"])
             writer.writerow([timestamp, cpu, memory, disk, status])
 def main():
