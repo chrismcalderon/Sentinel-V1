@@ -1,5 +1,7 @@
 import pytest
 from monitor import validate_config, check_thresholds
+import monitor
+import csv
 
 def test_valid_config():
     config = {
@@ -104,3 +106,43 @@ def test_thresholds(cpu, ram, disk, expected):
 
     result = check_thresholds(cpu, ram, disk, config)
     assert result is expected
+
+
+def test_log_metrics_creates_file(tmp_path, monkeypatch):
+    log_file = tmp_path / "test_log.csv"
+    monkeypatch.setattr(monitor, "LOG_PATH", log_file)
+
+    monitor.log_metrics("2026-12-18", 20, 40, 50, "HEALTHY")
+
+    assert log_file.exists()
+
+
+def test_log_metrics_contents(tmp_path, monkeypatch):
+    log_file = tmp_path / "test_log.csv"
+    monkeypatch.setattr(monitor, "LOG_PATH", log_file)
+
+    monitor.log_metrics("2026-12-18", 20, 40, 50, "HEALTHY")
+
+    with open(log_file, newline="") as file:
+        rows = list(csv.reader(file))
+
+    assert rows[0] == ["Timestamp", "CPU", "RAM", "Disk", "Status"]
+    assert rows[1] == ["2026-12-18", "20", "40", "50", "HEALTHY"]
+
+
+def test_log_metrics_appends_rows(tmp_path, monkeypatch):
+    log_file = tmp_path / "test_log.csv"
+    monkeypatch.setattr(monitor, "LOG_PATH", log_file)
+
+    monitor.log_metrics("2026-12-18", 20, 40, 50, "HEALTHY")
+    monitor.log_metrics("2026-12-18", 90, 40, 50, "WARNING")
+
+    with open(log_file, newline="") as file:
+            rows = list(csv.reader(file))
+
+    assert len(rows) == 3
+    assert rows[0] == ["Timestamp", "CPU", "RAM", "Disk", "Status"]
+    assert rows[2] == ["2026-12-18", "90", "40", "50", "WARNING"]
+    
+
+    
