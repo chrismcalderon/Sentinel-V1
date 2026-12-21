@@ -5,3 +5,4 @@ __pycache__/
 system_log.csv
 system_log_old.csv
 system_log_backup.csv
+.pytest_cache/
