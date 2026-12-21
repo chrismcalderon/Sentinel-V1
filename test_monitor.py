@@ -1,7 +1,12 @@
-import pytest
-from monitor import validate_config, check_thresholds
-import monitor
 import csv
+import json
+from types import SimpleNamespace
+
+import pytest
+
+import monitor
+from monitor import validate_config, check_thresholds
+
 
 def test_valid_config():
     config = {
@@ -145,4 +150,65 @@ def test_log_metrics_appends_rows(tmp_path, monkeypatch):
     assert rows[2] == ["2026-12-18", "90", "40", "50", "WARNING"]
     
 
+def test_load_config(tmp_path, monkeypatch):
+    config_file = tmp_path / "config.json"
+
+    config = {
+        "monitor_interval": 5,
+        "cpu_threshold": 80,
+        "ram_threshold": 80,
+        "disk_threshold": 90
+     }
+
+    with open(config_file, "w") as file:
+        json.dump(config, file)
+
+    monkeypatch.setattr(monitor, "CONFIG_PATH", config_file)
+
+    result = monitor.load_config()
+
+    assert result == config
+
+
+def test_load_config_missing_file(tmp_path, monkeypatch):
+    config_file = tmp_path / "missing.json"
+
+    monkeypatch.setattr(monitor, "CONFIG_PATH", config_file)
+
+    with pytest.raises(SystemExit) as exc_info:
+        monitor.load_config()
+
+    assert exc_info.value.code == 1
+
+
+def test_load_config_invalid_file(tmp_path, monkeypatch):
+    config_file = tmp_path / "invalid.json"
+
+    config_file.write_text("invalid json")
+
+    monkeypatch.setattr(monitor, "CONFIG_PATH", config_file)
     
+    with pytest.raises(SystemExit) as exc_info:
+        monitor.load_config()
+
+    assert exc_info.value.code == 1
+
+
+def test_collect_metrics(monkeypatch):
+    monkeypatch.setattr(
+        monitor.psutil, "cpu_percent", lambda interval: 35
+    )
+
+    monkeypatch.setattr(
+        monitor.psutil, "virtual_memory",
+        lambda: SimpleNamespace(percent=60)
+    )
+
+    monkeypatch.setattr(
+        monitor.psutil, "disk_usage",
+        lambda path : SimpleNamespace(percent=45)
+    )
+
+    result = monitor.collect_metrics()
+
+    assert result == (35, 60, 45)

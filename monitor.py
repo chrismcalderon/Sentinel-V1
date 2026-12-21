@@ -1,13 +1,17 @@
-import psutil
-import time
-import datetime
 import csv
-import os
+import datetime
 import json
+import os
+import time
 from pathlib import Path
+
+import psutil
+
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "config.json"
 LOG_PATH = BASE_DIR / "system_log.csv"
+
+
 def load_config():
     try:
         with open(CONFIG_PATH, "r") as file:
@@ -18,6 +22,8 @@ def load_config():
     except json.JSONDecodeError:
         print("Error: config.json contains invalid JSON.")
         raise SystemExit(1)
+
+
 def validate_config(config):
     if not isinstance(config, dict):
         print("Error: Configuration must be a dictionary.")
@@ -47,11 +53,15 @@ def validate_config(config):
     if config["monitor_interval"] <= 0:
         print("Error Invalid monitor_interval. Value must be above 0.")
         raise SystemExit(1)
+
+
 def collect_metrics():
     cpu = psutil.cpu_percent(interval=1)
     memory = psutil.virtual_memory().percent
     disk = psutil.disk_usage("/").percent
     return cpu, memory, disk
+
+
 def check_thresholds(cpu, memory, disk, config):
     warning = False
     if cpu >= config["cpu_threshold"]:
@@ -70,12 +80,16 @@ def check_thresholds(cpu, memory, disk, config):
     else:
         print("Disk usage status: Normal")
     return warning
+
+
 def log_metrics(timestamp, cpu, memory, disk, status):
     with open(LOG_PATH, "a", newline="") as file:
             writer = csv.writer(file)
             if os.path.getsize(LOG_PATH) == 0:
                 writer.writerow(["Timestamp", "CPU", "RAM", "Disk", "Status"])
             writer.writerow([timestamp, cpu, memory, disk, status])
+
+
 def main():
     config = load_config()
     validate_config(config)
